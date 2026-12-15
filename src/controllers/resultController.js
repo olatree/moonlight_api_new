@@ -168,67 +168,6 @@ exports.getAllClassResults = async (req, res) => {
   }
 };
 
-// // ----------------------------
-// // Get Student Term Results
-// // ----------------------------
-// exports.getStudentTermResults = async (req, res) => {
-//   const { enrollmentId: queryEnrollmentId, userId, sessionId, termId } = req.query;
-//   // console.log("📥 Incoming Query:", { userId, sessionId, termId });
-
-//   try {
-//     if (!sessionId || !termId) {
-//       return res.status(400).json({ message: "Session and Term are required." });
-//     }
-
-//     let enrollmentId = queryEnrollmentId;
-
-//     // 🔹 If no enrollmentId provided, get it from logged-in student
-//     if (!enrollmentId) {
-//       const studentId = userId; // assumes your auth middleware attaches user
-//       // console.log("👨‍🎓 Logged-in Student ID:", studentId);
-//       if (!studentId) {
-//         return res.status(401).json({ message: "Unauthorized. No student information found." });
-//       }
-
-//       // find enrollment for this student in the selected session
-//       const enrollment = await Enrollment.findOne({ studentId, sessionId }).select("_id");
-//       // console.log("🔍 Found Enrollment:", enrollment);
-//       if (!enrollment) {
-//         return res.status(404).json({ message: "Enrollment not found for this student in the selected session." });
-//       }
-//       enrollmentId = enrollment._id;
-//       // console.log("🔍 Resolved Enrollment ID:", enrollmentId); // works to this point
-//     }
-
-//     // 🔹 Use your schema's built-in static method
-//     const { termResults, termAverage } = await Result.computeTermly(enrollmentId, sessionId, termId);
-
-//     if (!termResults || termResults.length === 0) {
-//       return res.status(404).json({ message: "No results found for this term." });
-//     }
-
-//     const report = await TermReport.findOne({ enrollmentId, termId, sessionId });
-
-//     res.status(200).json({
-//       success: true,
-//       results: termResults,
-//       termAverage,
-//       comments: {
-//         classTeacher: report?.classTeacherComment || "",
-//         principal: report?.principalComment || "",
-//       },
-//     });
-
-//   } catch (error) {
-//     console.error("Error fetching student term results:", error);
-//     res.status(500).json({
-//       success: false,
-//       message: "An error occurred while fetching results.",
-//       error: error.message,
-//     });
-//   }
-// };
-
 // ----------------------------
 // Get Student Term Results
 // ----------------------------
@@ -430,63 +369,6 @@ exports.getStudentYearlyResults = async (req, res) => {
   }
 };
 
-// ----------------------------
-// Get Results By Subject (Class + Arm + Session + Term)
-// ----------------------------
-// exports.getResultsBySubject = async (req, res) => {
-//   const { subjectId, classId, armId, sessionId, termId } = req.query;
-
-//   try {
-//     // 1️⃣ Get all enrollments for the class, arm, and session
-//     const enrollments = await Enrollment.find({ classId, armId, sessionId })
-//       .populate("studentId", "name admissionNumber");
-
-//     if (!enrollments.length) {
-//       return res.status(404).json({ message: "No students enrolled" });
-//     }
-
-//     const enrollmentIds = enrollments.map(e => e._id);
-
-//     // 2️⃣ Get existing results for those enrollments
-//     const results = await Result.find({
-//       enrollmentId: { $in: enrollmentIds },
-//       subjectId,
-//       sessionId,
-//       termId,
-//     });
-
-//     // 3️⃣ Merge enrollment list with results
-//     const formatted = enrollments.map((enroll) => {
-//       const existing = results.find(
-//         (r) => r.enrollmentId.toString() === enroll._id.toString()
-//       );
-
-//       return {
-//         enrollmentId: enroll._id,
-//         student: {
-//           id: enroll.studentId._id,
-//           name: enroll.studentId.name,
-//           admissionNumber: enroll.studentId.admissionNumber,
-//         },
-//         subjectId,
-//         termId,
-//         sessionId,
-//         ca1: existing ? existing.ca1 : "",
-//         ca2: existing ? existing.ca2 : "",
-//         ca3: existing ? existing.ca3 : "",
-//         ca4: existing ? existing.ca4 : "",
-//         exam: existing ? existing.exam : "",
-//         total: existing ? existing.total : "",
-//       };
-//     });
-
-//     res.status(200).json(formatted);
-//   } catch (error) {
-//     console.error("getResultsBySubject error:", error);
-//     res.status(500).json({ error: error.message });
-//   }
-// };
-
 exports.getResultsBySubject = async (req, res) => {
   const { subjectId, classId, armId, sessionId, termId } = req.query;
 
@@ -526,6 +408,7 @@ exports.getResultsBySubject = async (req, res) => {
 
       return {
         enrollmentId: enroll._id,
+        resultId: existing?._id ?? null, // <-- add this line
 
         student: {
           id: enroll.studentId._id,
@@ -564,7 +447,7 @@ exports.getResultsBySubject = async (req, res) => {
 };
 
 exports.getResultsByStudent = async (req, res) => {
-  const { studentId, sessionId, termId } = req.query;
+  const { studentId, sessionId, termId, subjectId } = req.query;
 
   try {
     if (!studentId) {
@@ -599,6 +482,7 @@ exports.getResultsByStudent = async (req, res) => {
 
     if (sessionId) resultFilter.sessionId = sessionId;
     if (termId) resultFilter.termId = termId;
+    if (subjectId) resultFilter.subjectId = subjectId;
 
     const results = await Result.find(resultFilter)
       .populate("subjectId", "name")
@@ -642,6 +526,8 @@ exports.getResultsByStudent = async (req, res) => {
       }
 
       grouped[key].subjects.push({
+        resultId: result._id, // <-- add
+        subjectId: result.subjectId?._id || result.subjectId, // <-- add
         subject: result.subjectId?.name || "Unknown Subject",
         ca1: result.ca1,
         ca2: result.ca2,
@@ -806,5 +692,101 @@ exports.getStudentProfile = async (req, res) => {
       message: "Failed to fetch student profile",
       error: process.env.NODE_ENV === "production" ? undefined : error.message,
     });
+  }
+};
+
+// Recalculates the stored term average after something is deleted
+const recalcTermAverage = async (enrollmentId, sessionId, termId) => {
+  const remaining = await Result.find({
+    enrollmentId,
+    sessionId,
+    termId,
+  }).select("total");
+  if (!remaining.length) return;
+
+  const avg =
+    remaining.reduce((sum, r) => sum + (r.total || 0), 0) / remaining.length;
+
+  await Result.updateMany(
+    { enrollmentId, sessionId, termId },
+    { $set: { termAverage: Math.round(avg) } },
+  );
+};
+
+// Delete ONE student's result
+exports.deleteSingleResult = async (req, res) => {
+  try {
+    const result = await Result.findByIdAndDelete(req.params.resultId);
+
+    if (!result) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Result not found" });
+    }
+
+    await recalcTermAverage(
+      result.enrollmentId,
+      result.sessionId,
+      result.termId,
+    );
+
+    res
+      .status(200)
+      .json({ success: true, message: "Result deleted successfully" });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// Delete a whole class arm's results for one subject (NEW)
+exports.deleteResultsBySelection = async (req, res) => {
+  const { subjectId, classId, armId, sessionId, termId } = req.body;
+
+  try {
+    if (!subjectId || !classId || !armId || !sessionId || !termId) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Missing required fields" });
+    }
+
+    const enrollments = await Enrollment.find({
+      classId,
+      armId,
+      sessionId,
+    }).select("_id");
+    if (!enrollments.length) {
+      return res
+        .status(404)
+        .json({ success: false, message: "No students enrolled in this arm" });
+    }
+
+    const toDelete = await Result.find({
+      enrollmentId: { $in: enrollments.map((e) => e._id) },
+      subjectId,
+      sessionId,
+      termId,
+    }).select("_id enrollmentId");
+
+    if (!toDelete.length) {
+      return res
+        .status(404)
+        .json({ success: false, message: "No results found to delete" });
+    }
+
+    await Result.deleteMany({ _id: { $in: toDelete.map((r) => r._id) } });
+
+    const affected = [
+      ...new Set(toDelete.map((r) => r.enrollmentId.toString())),
+    ];
+    await Promise.all(
+      affected.map((id) => recalcTermAverage(id, sessionId, termId)),
+    );
+
+    res.status(200).json({
+      success: true,
+      message: `${toDelete.length} result(s) deleted successfully`,
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
   }
 };

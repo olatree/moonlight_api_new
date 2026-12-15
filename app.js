@@ -32,15 +32,14 @@ const discountRoutes = require("./src/routes/fees/discountRoutes");
 const feeReportRoutes = require("./src/routes/fees/feeReportRoutes");
 const lessonRoutes = require("./src/routes/lessonRoutes");
 
-
 // const notFound = require("./src/middleware/notFound");
-const {notFound, errorHandler} = require("./src/middleware/errorHandler");
+const { notFound, errorHandler } = require("./src/middleware/errorHandler");
 
 const app = express();
 
 const allowedOrigins = process.env.FRONTEND_URL
-? process.env.FRONTEND_URL.split(",").map((url) => url.trim())
-: [];
+  ? process.env.FRONTEND_URL.split(",").map((url) => url.trim())
+  : [];
 console.log("Allowed origins:", allowedOrigins);
 
 app.use(helmet());
@@ -51,14 +50,14 @@ app.use(
     origin(origin, callback) {
       if (!origin || allowedOrigins.includes(origin)) {
         return callback(null, true);
-      } 
-      
+      }
+
       return callback(new Error("Not allowed by CORS"));
     },
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
-  })
+  }),
 );
 
 // app.use(
@@ -87,7 +86,7 @@ app.use(
       success: false,
       message: "Too many requests. Please try again later.",
     },
-  })
+  }),
 );
 
 app.get("/api", (req, res) => {
@@ -138,7 +137,11 @@ app.use("/api/student-fees", require("./src/routes/fees/studentFeeRoutes"));
 
 app.use("/api/student-fees", require("./src/routes/fees/studentFeeRoutes"));
 app.use("/api/lessons", lessonRoutes);
-app.use("/api/result-publications", require("./src/routes/resultPublicationRoutes"));
+app.use(
+  "/api/result-publications",
+  require("./src/routes/resultPublicationRoutes"),
+);
+app.use("/api/academic-units", require("./src/routes/academicUnitsRoute"));
 
 app.use(notFound);
 app.use(errorHandler);

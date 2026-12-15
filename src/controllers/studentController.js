@@ -75,7 +75,7 @@ const uploadToCloudinary = async (fileBuffer, folder = "students") => {
             url: result.secure_url,
             publicId: result.public_id,
           });
-        }
+        },
       )
       .end(fileBuffer);
   });
@@ -146,7 +146,7 @@ exports.registerStudent = asyncHandler(async (req, res) => {
   ) {
     res.status(StatusCodes.BAD_REQUEST);
     throw new Error(
-      "Name, date of birth, gender, parent contact, class, arm, and session are required"
+      "Name, date of birth, gender, parent contact, class, arm, and session are required",
     );
   }
 
@@ -155,7 +155,7 @@ exports.registerStudent = asyncHandler(async (req, res) => {
   if (req.file) {
     const uploaded = await uploadToCloudinary(
       req.file.buffer,
-      "students/pictures"
+      "students/pictures",
     );
     imageUrl = uploaded.url;
   }
@@ -198,7 +198,6 @@ exports.registerStudent = asyncHandler(async (req, res) => {
     },
   });
 });
-
 
 // // Get Students
 // exports.getStudents = asyncHandler(async (req, res) => {
@@ -321,23 +320,23 @@ exports.getStudents = asyncHandler(async (req, res) => {
   // }
 
   switch (studentStatus) {
-  case "graduated":
-    studentMatch.status = "graduated";
-    studentMatch.archived = { $ne: true };
-    break;
+    case "graduated":
+      studentMatch.status = "graduated";
+      studentMatch.archived = { $ne: true };
+      break;
 
-  case "archived":
-    studentMatch.archived = true;
-    break;
+    case "archived":
+      studentMatch.archived = true;
+      break;
 
-  case "all":
-    studentMatch.archived = { $ne: true };
-    break;
+    case "all":
+      studentMatch.archived = { $ne: true };
+      break;
 
-  default:
-    studentMatch.archived = { $ne: true };
-    studentMatch.status = { $ne: "graduated" };
-}
+    default:
+      studentMatch.archived = { $ne: true };
+      studentMatch.status = { $ne: "graduated" };
+  }
 
   const enrollments = await Enrollment.find(enrollmentFilter)
     .populate({
@@ -353,7 +352,7 @@ exports.getStudents = asyncHandler(async (req, res) => {
     .lean();
 
   const filteredEnrollments = enrollments.filter(
-    (enrollment) => enrollment.studentId
+    (enrollment) => enrollment.studentId,
   );
 
   res.status(StatusCodes.OK).json({
@@ -397,7 +396,7 @@ exports.blockStudent = asyncHandler(async (req, res) => {
   const student = await Student.findByIdAndUpdate(
     studentId,
     { blocked: true },
-    { new: true, runValidators: true }
+    { new: true, runValidators: true },
   );
 
   if (!student) {
@@ -419,7 +418,7 @@ exports.unblockStudent = asyncHandler(async (req, res) => {
   const student = await Student.findByIdAndUpdate(
     studentId,
     { blocked: false },
-    { new: true, runValidators: true }
+    { new: true, runValidators: true },
   );
 
   if (!student) {
@@ -435,6 +434,101 @@ exports.unblockStudent = asyncHandler(async (req, res) => {
 });
 
 // Update Student
+// exports.updateStudent = asyncHandler(async (req, res) => {
+//   const { studentId } = req.params;
+
+//   const student = await Student.findById(studentId).select("+password");
+
+//   if (!student) {
+//     res.status(StatusCodes.NOT_FOUND);
+//     throw new Error("Student not found");
+//   }
+
+//   if (req.file) {
+//     const uploaded = await uploadToCloudinary(
+//       req.file.buffer,
+//       "students/pictures"
+//     );
+
+//     await deleteCloudinaryImage(student.image);
+
+//     student.image = uploaded.url;
+//   }
+
+//   const allowedStudentFields = [
+//     "name",
+//     "dateOfBirth",
+//     "gender",
+//     "parentContact",
+//   ];
+
+//   allowedStudentFields.forEach((field) => {
+//     if (
+//       req.body[field] !== undefined &&
+//       req.body[field] !== "" &&
+//       req.body[field] !== null
+//     ) {
+//       student[field] =
+//         field === "name" || field === "parentContact"
+//           ? req.body[field].trim()
+//           : req.body[field];
+//     }
+//   });
+
+//   if (req.body.newPassword) {
+//     const { newPassword, confirmPassword } = req.body;
+
+//     if (newPassword !== confirmPassword) {
+//       res.status(StatusCodes.BAD_REQUEST);
+//       throw new Error("Passwords do not match");
+//     }
+
+//     if (newPassword.length < 6) {
+//       res.status(StatusCodes.BAD_REQUEST);
+//       throw new Error("Password must be at least 6 characters");
+//     }
+
+//     student.password = newPassword;
+//   }
+
+//   await student.save();
+
+//   const enrollmentUpdates = {};
+
+//   if (req.body.classId) enrollmentUpdates.classId = req.body.classId;
+//   if (req.body.armId) enrollmentUpdates.armId = req.body.armId;
+//   if (req.body.sessionId) enrollmentUpdates.sessionId = req.body.sessionId;
+//   if (req.body.termId) enrollmentUpdates.termId = req.body.termId;
+//   if (req.body.studentCategory) {
+//         enrollmentUpdates.studentCategory = req.body.studentCategory;
+//       }
+
+//   if (Object.keys(enrollmentUpdates).length > 0) {
+//     await Enrollment.findOneAndUpdate(
+//       { studentId: student._id },
+//       enrollmentUpdates,
+//       {
+//         new: true,
+//         runValidators: true,
+//       }
+//     );
+//   }
+
+//   const updatedEnrollment = await Enrollment.findOne({ studentId: student._id })
+//     .populate("studentId", "name image admissionNumber dateOfBirth gender parentContact blocked archived")
+//     .populate("classId", "name")
+//     .populate("armId", "name")
+//     .populate("sessionId", "name")
+//     .lean();
+
+//   res.status(StatusCodes.OK).json({
+//     success: true,
+//     message: "Student updated successfully",
+//     data: updatedEnrollment,
+//   });
+// });
+
+// Update Student
 exports.updateStudent = asyncHandler(async (req, res) => {
   const { studentId } = req.params;
 
@@ -445,10 +539,63 @@ exports.updateStudent = asyncHandler(async (req, res) => {
     throw new Error("Student not found");
   }
 
+  // ---- Validate password BEFORE touching anything (so a bad request saves nothing)
+  if (req.body.newPassword) {
+    const { newPassword, confirmPassword } = req.body;
+
+    if (newPassword !== confirmPassword) {
+      res.status(StatusCodes.BAD_REQUEST);
+      throw new Error("Passwords do not match");
+    }
+
+    if (newPassword.length < 6) {
+      res.status(StatusCodes.BAD_REQUEST);
+      throw new Error("Password must be at least 6 characters");
+    }
+  }
+
+  // ---- Resolve which enrollment is being edited
+  // sessionId is the IDENTIFIER of the enrollment, not a value to overwrite.
+  const { sessionId, classId, armId, termId, studentCategory } = req.body;
+
+  const enrollmentUpdates = {};
+  if (classId) enrollmentUpdates.classId = classId;
+  if (armId) enrollmentUpdates.armId = armId;
+  if (termId) enrollmentUpdates.termId = termId;
+  if (studentCategory) enrollmentUpdates.studentCategory = studentCategory;
+
+  const hasEnrollmentUpdates = Object.keys(enrollmentUpdates).length > 0;
+
+  let enrollment = null;
+
+  if (sessionId) {
+    enrollment = await Enrollment.findOne({
+      studentId: student._id,
+      sessionId,
+    });
+  } else {
+    // Fallback: the student's most recent enrollment
+    enrollment = await Enrollment.findOne({ studentId: student._id }).sort({
+      createdAt: -1,
+    });
+  }
+
+  // Creating a brand-new enrollment needs the full set of fields.
+  // Validate now so we don't save the student and then fail.
+  if (hasEnrollmentUpdates && !enrollment) {
+    if (!sessionId || !classId || !armId) {
+      res.status(StatusCodes.BAD_REQUEST);
+      throw new Error(
+        "classId, armId and sessionId are required to enroll the student in a new session",
+      );
+    }
+  }
+
+  // ---- Image upload
   if (req.file) {
     const uploaded = await uploadToCloudinary(
       req.file.buffer,
-      "students/pictures"
+      "students/pictures",
     );
 
     await deleteCloudinaryImage(student.image);
@@ -456,6 +603,7 @@ exports.updateStudent = asyncHandler(async (req, res) => {
     student.image = uploaded.url;
   }
 
+  // ---- Student fields
   const allowedStudentFields = [
     "name",
     "dateOfBirth",
@@ -477,50 +625,46 @@ exports.updateStudent = asyncHandler(async (req, res) => {
   });
 
   if (req.body.newPassword) {
-    const { newPassword, confirmPassword } = req.body;
-
-    if (newPassword !== confirmPassword) {
-      res.status(StatusCodes.BAD_REQUEST);
-      throw new Error("Passwords do not match");
-    }
-
-    if (newPassword.length < 6) {
-      res.status(StatusCodes.BAD_REQUEST);
-      throw new Error("Password must be at least 6 characters");
-    }
-
-    student.password = newPassword;
+    student.password = req.body.newPassword;
   }
 
   await student.save();
 
-  const enrollmentUpdates = {};
-
-  if (req.body.classId) enrollmentUpdates.classId = req.body.classId;
-  if (req.body.armId) enrollmentUpdates.armId = req.body.armId;
-  if (req.body.sessionId) enrollmentUpdates.sessionId = req.body.sessionId;
-  if (req.body.termId) enrollmentUpdates.termId = req.body.termId;
-  if (req.body.studentCategory) {
-        enrollmentUpdates.studentCategory = req.body.studentCategory;
+  // ---- Enrollment update / create
+  if (hasEnrollmentUpdates) {
+    if (enrollment) {
+      Object.assign(enrollment, enrollmentUpdates);
+      await enrollment.save({ validateModifiedOnly: true });
+    } else {
+      try {
+        enrollment = await Enrollment.create({
+          studentId: student._id,
+          sessionId,
+          ...enrollmentUpdates,
+        });
+      } catch (err) {
+        // Race condition: another request created it between our check and insert
+        if (err.code === 11000) {
+          res.status(StatusCodes.CONFLICT);
+          throw new Error("This student is already enrolled in that session.");
+        }
+        throw err;
       }
-
-  if (Object.keys(enrollmentUpdates).length > 0) {
-    await Enrollment.findOneAndUpdate(
-      { studentId: student._id },
-      enrollmentUpdates,
-      {
-        new: true,
-        runValidators: true,
-      }
-    );
+    }
   }
 
-  const updatedEnrollment = await Enrollment.findOne({ studentId: student._id })
-    .populate("studentId", "name image admissionNumber dateOfBirth gender parentContact blocked archived")
-    .populate("classId", "name")
-    .populate("armId", "name")
-    .populate("sessionId", "name")
-    .lean();
+  // ---- Return the SAME enrollment we edited
+  const updatedEnrollment = enrollment
+    ? await Enrollment.findById(enrollment._id)
+        .populate(
+          "studentId",
+          "name image admissionNumber dateOfBirth gender parentContact blocked archived status",
+        )
+        .populate("classId", "name")
+        .populate("armId", "name")
+        .populate("sessionId", "name")
+        .lean()
+    : null;
 
   res.status(StatusCodes.OK).json({
     success: true,
@@ -589,7 +733,7 @@ exports.loginStudent = asyncHandler(async (req, res) => {
       type: "student",
     },
     process.env.JWT_SECRET,
-    { expiresIn: "7d" }
+    { expiresIn: "7d" },
   );
 
   res.cookie("studentToken", studentToken, studentCookieOptions);
