@@ -1,5 +1,3 @@
-
-
 const express = require("express");
 const multer = require("multer");
 
@@ -25,6 +23,7 @@ const upload = multer({
 // Auth routes
 router.post("/login", studentController.loginStudent);
 router.get("/me", verifyStudent, studentController.getMe);
+router.get("/class-size", verifyStudent, studentController.getMyClassSize);
 router.post("/logout", studentController.logoutStudent);
 router.get("/me/profile", verifyStudent, studentController.getStudentProfile);
 
@@ -36,7 +35,11 @@ router.post("/", upload.single("picture"), studentController.registerStudent);
 router.get("/", studentController.getStudents);
 router.patch("/:studentId/block", studentController.blockStudent);
 router.patch("/:studentId/unblock", studentController.unblockStudent);
-router.put("/:studentId", upload.single("picture"), studentController.updateStudent);
+router.put(
+  "/:studentId",
+  upload.single("picture"),
+  studentController.updateStudent,
+);
 router.delete("/:studentId", studentController.deleteStudent);
 
 module.exports = router;

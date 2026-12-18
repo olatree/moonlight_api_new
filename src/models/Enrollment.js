@@ -2,16 +2,36 @@ const mongoose = require("mongoose");
 
 const enrollmentSchema = new mongoose.Schema(
   {
-    studentId: { type: mongoose.Schema.Types.ObjectId, ref: "Student", required: true },
+    studentId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Student",
+      required: true,
+    },
     studentCategory: {
       type: String,
       enum: ["returning", "new_intake", "transfer"],
       default: "returning",
     },
-    classId: { type: mongoose.Schema.Types.ObjectId, ref: "Class", required: true },
+    academicUnitId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "AcademicUnit",
+    },
+    classId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Class",
+      required: true,
+    },
     armId: { type: mongoose.Schema.Types.ObjectId, ref: "Arm", required: true },
-    sessionId: { type: mongoose.Schema.Types.ObjectId, ref: "Session", required: true },
-    termId: { type: mongoose.Schema.Types.ObjectId, ref: "Term", default: null },
+    sessionId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Session",
+      required: true,
+    },
+    termId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Term",
+      default: null,
+    },
     // isBlocked: { type: Boolean, default: false },
     isRepeating: { type: Boolean, default: false }, // repeating class
     previousEnrollmentId: {
@@ -20,7 +40,7 @@ const enrollmentSchema = new mongoose.Schema(
       default: null,
     },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 module.exports = mongoose.model("Enrollment", enrollmentSchema);

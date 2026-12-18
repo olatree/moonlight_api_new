@@ -747,12 +747,54 @@ exports.loginStudent = asyncHandler(async (req, res) => {
   });
 });
 
-// Current Logged-in Student
+// // Current Logged-in Student
+// exports.getMe = asyncHandler(async (req, res) => {
+//   res.status(StatusCodes.OK).json({
+//     success: true,
+//     data: sanitizeStudent(req.student),
+//   });
+// });
+
 exports.getMe = asyncHandler(async (req, res) => {
+  const student = sanitizeStudent(req.student);
+
+  const enrollmentDoc = await Enrollment.findOne({ studentId: req.student._id })
+    .sort({ createdAt: -1 })
+    .populate("classId", "name")
+    .populate("armId", "name")
+    .populate("academicUnitId", "name")
+    .populate("sessionId", "name")
+    .populate("termId", "name")
+    .lean();
+
+  const enrollment = enrollmentDoc
+    ? { ...enrollmentDoc, studentId: { ...student, _id: student.id } }
+    : null;
+
   res.status(StatusCodes.OK).json({
     success: true,
-    data: sanitizeStudent(req.student),
+    data: { ...student, enrollment },
   });
+});
+
+exports.getMyClassSize = asyncHandler(async (req, res) => {
+  const { sessionId } = req.query;
+
+  const mine = await Enrollment.findOne({
+    studentId: req.student._id,
+    sessionId,
+  });
+
+  if (!mine) return res.json({ success: true, data: { classSize: 0 } });
+
+  const classSize = await Enrollment.countDocuments({
+    sessionId,
+    classId: mine.classId,
+    armId: mine.armId,
+    academicUnitId: mine.academicUnitId,
+  });
+
+  res.json({ success: true, data: { classSize } });
 });
 
 // Logout Student
